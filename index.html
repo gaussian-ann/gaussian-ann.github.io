@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GARLIC: Gaussian Representation Learning for Space Partitioning</title>
+  <meta name="description" content="GARLIC partitions high-dimensional space into anisotropic, density-adaptive Gaussian cells for approximate nearest neighbor search.">
+  <meta name="author" content="Panagiotis Rigas">
+  <meta property="og:title" content="GARLIC: GAussian Representation LearnIng for spaCe partitioning">
+  <meta property="og:description" content="Anisotropic, density-adaptive Gaussian cells for approximate nearest neighbor search.">
+  <meta property="og:image" content="images/overview.png">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <h1>
+        <span class="acronym">GARLIC</span>
+        <span class="full-title">GAussian Representation LearnIng for spaCe partitioning</span>
+      </h1>
+
+      <p class="authors">
+        <a href="https://prigas96.github.io/">Panagiotis Rigas</a><sup>1,2</sup>,
+        Panagiotis Drivas<sup>1,4</sup>,
+        Charalambos Tzamos<sup>3</sup>,
+        Ioannis Chamodrakas<sup>1,4</sup>,
+        <a href="https://scholar.google.com/citations?user=C6D6LdoAAAAJ">George Ioannakis</a><sup>4</sup>,
+        <a href="https://geometry.stanford.edu/?member=guibas">Leonidas J. Guibas</a><sup>5</sup>,
+        <a href="https://cgi.di.uoa.gr/~emiris/">Ioannis Z. Emiris</a><sup>1,2</sup>
+      </p>
+
+      <p class="affiliations">
+        <span><sup>1</sup>National and Kapodistrian University of Athens</span>
+        <span><sup>2</sup>Archimedes, Athena Research Center</span>
+        <span><sup>3</sup>Czech Technical University in Prague</span>
+        <span><sup>4</sup>ILSP, Athena Research Center</span>
+        <span><sup>5</sup>Stanford University</span>
+      </p>
+
+      <p class="venue">arXiv preprint, 2025</p>
+
+      <nav class="buttons" aria-label="Paper links">
+        <a class="button" href="https://arxiv.org/pdf/2505.24608">Paper</a>
+        <a class="button" href="https://arxiv.org/abs/2505.24608">arXiv</a>
+        <a class="button" href="#bibtex">BibTeX</a>
+      </nav>
+    </header>
+
+    <figure class="teaser">
+      <img src="images/gradflow.png" alt="Pink elliptical Gaussian cells of different sizes and orientations covering a 2D point cloud, with small arrows showing loss gradients" width="1447" height="940">
+      <figcaption>
+        Gaussian cells learned on a 2D point set. Arrows show the gradients of
+        &#8466;<sub>div</sub> (blue), &#8466;<sub>cov</sub> (red), and &#8466;<sub>anchor</sub> (green).
+      </figcaption>
+    </figure>
+
+    <section aria-labelledby="abstract">
+      <h2 id="abstract">Abstract</h2>
+      <p>
+        We present GARLIC, a representation learning approach for Euclidean approximate nearest
+        neighbor (ANN) search in high dimensions. Existing partitions tend to rely on isotropic
+        cells, fixed global resolution, or balanced constraints, which fragment dense regions and
+        merge unrelated points in sparse ones, thereby increasing the candidate count when probing
+        only a few cells. Our method instead partitions &#8477;<sup>d</sup> into anisotropic Gaussian
+        cells whose shapes align with local geometry and sizes adapt to data density.
+        Information-theoretic objectives balance coverage, overlap, and geometric alignment, while
+        split/clone refinement introduces Gaussians only where needed. At query time, Mahalanobis
+        distance selects relevant cells and localized quantization prunes candidates. This yields
+        partitions that reduce cross-cell neighbor splits and candidate counts under small probe
+        budgets, while remaining robust even when trained on only a small fraction of the dataset.
+        Overall, GARLIC introduces a geometry-aware space-partitioning paradigm that combines
+        information-theoretic objectives with adaptive density refinement, offering competitive
+        recall&ndash;efficiency trade-offs for Euclidean ANN search.
+      </p>
+    </section>
+
+    <section aria-labelledby="method">
+      <h2 id="method">Method</h2>
+
+      <figure class="wide">
+        <img src="images/overview.png" alt="Pipeline diagram: initialization with k-means centers, d-dimensional Gaussians, adaptive refinement by clone and split, and optimization of the loss" width="1675" height="429">
+        <figcaption>Overview of GARLIC.</figcaption>
+      </figure>
+
+      <p>
+        GARLIC partitions the space with a set of Gaussians, each with its own mean and full
+        covariance. Every Gaussian defines a cell, and points are assigned to cells by
+        Mahalanobis distance.
+      </p>
+      <p>
+        We train Gaussians with three objectives: &#8466;<sub>div</sub> expands them to cover
+        nearby points, &#8466;<sub>cov</sub> encourages confident assignments, and
+        &#8466;<sub>anchor</sub> keeps each one close to the mean and covariance of its points.
+        During training, GARLIC adaptively refines capacity by splitting Gaussians that hold too
+        many points and cloning Gaussians with many points just outside their boundary, placing
+        the copy at the densest of those points.
+      </p>
+
+      <figure class="narrow">
+        <img src="images/clone.png" alt="A pink Gaussian inside a light blue boundary shell, with a new green Gaussian placed at a dense point in the shell" width="1394" height="899">
+        <figcaption>
+          Clone operation. A new Gaussian (green) is placed at the densest point (red) in the
+          boundary shell of an existing cell (blue).
+        </figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="results">
+      <h2 id="results">Results</h2>
+      <p>
+        We compare against k-means, BIRCH, GMMs, Neural LSH, hyperplane and cross-polytope LSH,
+        ITQ, PCA trees, Faiss-IVF, and Faiss-IVFPQFS on SIFT1M, MNIST, and Fashion-MNIST.
+        GARLIC performs especially well in the low-probe regime.
+      </p>
+
+      <figure class="plots">
+        <img src="images/results.png" alt="Four plots of Recall@1 against the number of candidates. GARLIC's curve lies up and to the left of the baselines, especially at small candidate counts" width="1267" height="1108">
+        <figcaption>
+          (a) Recall@1 per probe against build time on SIFT1M. (b&ndash;d) Recall@1 against the
+          number of candidates. Top-left is better.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="bibtex">
+      <h2 id="bibtex">BibTeX</h2>
+      <div class="bibtex">
+        <button type="button" class="copy" id="copy-bibtex">Copy</button>
+        <pre><code id="bibtex-text">@article{rigas2025garlic,
+  title   = {{GARLIC}: {GA}ussian Representation {L}earn{I}ng for spa{C}e partitioning},
+  author  = {Rigas, Panagiotis and Drivas, Panagiotis and Tzamos, Charalambos and
+             Chamodrakas, Ioannis and Ioannakis, George and Guibas, Leonidas J. and
+             Emiris, Ioannis Z.},
+  journal = {arXiv preprint arXiv:2505.24608},
+  year    = {2025}
+}</code></pre>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        <span>Contact: panagiotis.rigas@athenarc.gr</span>
+        <span><a href="https://prigas96.github.io/">Panagiotis Rigas</a></span>
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    document.getElementById("copy-bibtex").addEventListener("click", function () {
+      var button = this;
+      var text = document.getElementById("bibtex-text").textContent;
+      navigator.clipboard.writeText(text).then(function () {
+        button.textContent = "Copied";
+        setTimeout(function () { button.textContent = "Copy"; }, 1500);
+      });
+    });
+  </script>
+</body>
+</html>
